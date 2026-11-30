@@ -53,6 +53,34 @@ tag_enforcement_test!(IrSource);
 tag_enforcement_test!(ProverKey<IrSource>);
 
 impl IrSource {
+    /// Build a portable key for this circuit with a selectable coset cache.
+    pub async fn keygen_for_artifact(
+        &self,
+        params: &impl ParamsProverProvider,
+        profiler: &ProverContext,
+        defer_cosets: bool,
+    ) -> Result<(ProverKey<Self>, transient_crypto::proofs::VerifierKey)> {
+        let k = {
+            let _phase = profiler.span("artifact.domain");
+            self.k()
+        };
+        let srs = params.get_params(k).await?;
+        let vk = {
+            let _phase = profiler.span("artifact.setup_vk");
+            midnight_zk_stdlib::setup_vk(srs.as_ref(), self)
+        };
+        // The ordinary keygen drops its SRS temporary before PK assembly.
+        drop(srs);
+        let pk = {
+            let _phase = profiler.span("artifact.setup_pk");
+            midnight_zk_stdlib::setup_pk_with_cosets(self, &vk, !defer_cosets)
+        };
+        Ok((
+            ProverKey::from_raw(pk),
+            transient_crypto::proofs::VerifierKey::from(vk),
+        ))
+    }
+
     async fn prove_impl(
         &self,
         rng: impl Rng + CryptoRng,
@@ -61,12 +89,18 @@ impl IrSource {
         preimage: &ProofPreimage,
         context: Option<&ProverContext>,
     ) -> Result<(Proof, Vec<Fr>, Vec<Option<usize>>), ProvingError> {
-        let pk = match context {
-            Some(context) => pk.init_with_context(context)?,
-            None => pk.init()?,
+        let pk = {
+            let _phase = context.map(|context| context.span("zkir.decode_key"));
+            match context {
+                Some(context) => pk.init_with_context(context)?,
+                None => pk.init()?,
+            }
         };
         let params_k = params.get_params(pk.k()).await?;
-        let preproc = self.preprocess(preimage)?;
+        let preproc = {
+            let _phase = context.map(|context| context.span("zkir.preprocess"));
+            self.preprocess(preimage)?
+        };
         let pis = preproc.pis.clone();
         let pi_skips = preproc.pi_skips.clone();
 

@@ -4,6 +4,9 @@
 
 ### Added
 
+- Add portable artifact key generation with deferred cosets and phase spans for
+  V3 key initialization and witness preprocessing.
+
 - Add an opt-in V3 proving context for request-local cancellation and native
   mapped-key/coset policy, while retaining the existing heap proving path.
 
