@@ -110,6 +110,27 @@ mod proof_tests {
         vk.init().unwrap();
         dbg!(pk_fmt == format!("{:#?}", pk));
         dbg!(vk_fmt == format!("{:#?}", vk));
+        let context = ProverContext::default();
+        let token = midnight_proofs::config::CancelToken::new();
+        token.cancel();
+        assert!(
+            ir.keygen_for_artifact(&TestParams, &context.clone().with_cancel(token), true)
+                .await
+                .is_err()
+        );
+        let (deferred, deferred_vk) = ir
+            .keygen_for_artifact(&TestParams, &context, true)
+            .await
+            .unwrap();
+        assert_eq!(deferred_vk, vk);
+        let mut deferred_bytes = Vec::new();
+        serialize::tagged_serialize(&deferred, &mut deferred_bytes).unwrap();
+        let mut normal_bytes = Vec::new();
+        serialize::tagged_serialize(&generated_pk, &mut normal_bytes).unwrap();
+        // Derived cosets are not part of the portable encoding.
+        assert_eq!(deferred_bytes, normal_bytes);
+        let deferred =
+            serialize::tagged_deserialize::<ProverKey>(deferred_bytes.as_slice()).unwrap();
         let preimage = ProofPreimage {
             binding_input: 42.into(),
             communications_commitment: None,
@@ -139,7 +160,7 @@ mod proof_tests {
         );
         // Both freshly generated and legacy-initialized keys must remain
         // usable through the context API's default heap policy.
-        for key in [generated_pk, pk] {
+        for key in [generated_pk, pk, deferred] {
             let (proof, _, _) = ir
                 .prove_with_context(
                     ChaCha20Rng::from_seed([43; 32]),

@@ -53,6 +53,47 @@ tag_enforcement_test!(IrSource);
 tag_enforcement_test!(ProverKey<IrSource>);
 
 impl IrSource {
+    /// Build a portable prover key with optional deferred fixed and permutation cosets.
+    ///
+    /// Prepare this artifact with the usual key-generation SRS. The deferred
+    /// form keeps the same verifier key and materializes cosets during proving.
+    pub async fn keygen_for_artifact(
+        &self,
+        params: &impl ParamsProverProvider,
+        context: &ProverContext,
+        defer_cosets: bool,
+    ) -> Result<(ProverKey<Self>, transient_crypto::proofs::VerifierKey)> {
+        let cancelled = |phase| {
+            if context.is_cancelled() {
+                Err(midnight_proofs::plonk::ProveWithPolicyError::Cancelled { phase })
+            } else {
+                Ok(())
+            }
+        };
+        cancelled("artifact.domain")?;
+        let k = {
+            let _phase = context.span("artifact.domain");
+            self.k()
+        };
+        let srs = params.get_params(k).await?;
+        cancelled("artifact.setup_vk")?;
+        let vk = {
+            let _phase = context.span("artifact.setup_vk");
+            midnight_zk_stdlib::setup_vk(srs.as_ref(), self)
+        };
+        drop(srs);
+        cancelled("artifact.setup_pk")?;
+        let pk = {
+            let _phase = context.span("artifact.setup_pk");
+            midnight_zk_stdlib::setup_pk_with_cosets(self, &vk, !defer_cosets)
+        };
+        cancelled("artifact.setup_pk")?;
+        Ok((
+            ProverKey::from_raw(pk),
+            transient_crypto::proofs::VerifierKey::from(vk),
+        ))
+    }
+
     async fn prove_impl(
         &self,
         rng: impl Rng + CryptoRng,
