@@ -12,13 +12,13 @@ default-members = [
 # Fork-only integration pins for the Ledger9 context API. Keep this commit
 # separate from the upstream-facing ZKIR source series.
 [patch.crates-io]
-midnight-transient-crypto = { version = "=3.1.0", git = "https://github.com/betsudo/midnight-ledger", rev = "1781429cf9f64c222ede0b4ac1fe25b064b9c453" }
-midnight-base-crypto = { git = "https://github.com/betsudo/midnight-ledger", rev = "1781429cf9f64c222ede0b4ac1fe25b064b9c453" }
-midnight-serialize = { git = "https://github.com/betsudo/midnight-ledger", rev = "1781429cf9f64c222ede0b4ac1fe25b064b9c453" }
-midnight-circuits = { git = "https://github.com/betsudo/midnight-zk", rev = "642734def83fcaa7c55c2f86976d00ed2af0ff77" }
-midnight-proofs = { git = "https://github.com/betsudo/midnight-zk", rev = "642734def83fcaa7c55c2f86976d00ed2af0ff77" }
-midnight-zk-stdlib = { git = "https://github.com/betsudo/midnight-zk", rev = "642734def83fcaa7c55c2f86976d00ed2af0ff77" }
-midnight-curves = { git = "https://github.com/betsudo/midnight-zk", rev = "642734def83fcaa7c55c2f86976d00ed2af0ff77" }
+midnight-transient-crypto = { version = "=3.1.0", git = "https://github.com/betsudo/midnight-ledger", rev = "054aaad9a514bc2716fbf19649d4831395608738" }
+midnight-base-crypto = { git = "https://github.com/betsudo/midnight-ledger", rev = "054aaad9a514bc2716fbf19649d4831395608738" }
+midnight-serialize = { git = "https://github.com/betsudo/midnight-ledger", rev = "054aaad9a514bc2716fbf19649d4831395608738" }
+midnight-circuits = { git = "https://github.com/betsudo/midnight-zk", rev = "33b39fa72b806bb398f499fcd9f761b526c9aae6" }
+midnight-proofs = { git = "https://github.com/betsudo/midnight-zk", rev = "33b39fa72b806bb398f499fcd9f761b526c9aae6" }
+midnight-zk-stdlib = { git = "https://github.com/betsudo/midnight-zk", rev = "33b39fa72b806bb398f499fcd9f761b526c9aae6" }
+midnight-curves = { git = "https://github.com/betsudo/midnight-zk", rev = "33b39fa72b806bb398f499fcd9f761b526c9aae6" }
 
 [workspace.package]
 license = "Apache-2.0"

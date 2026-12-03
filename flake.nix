@@ -57,8 +57,8 @@
         cargoLock = {
           lockFile = ./Cargo.lock;
           outputHashes = {
-            "midnight-base-crypto-1.1.1" = "sha256-lkeTUOeGQ6MguazcnPR1ABzSJRF7uZ3lsgQ4yKO+9vg=";
-            "midnight-curves-0.3.1" = "sha256-jbWqqvDyH8T6733l8No8mTWsgIa7RRWIbHQy5B3hwIU=";
+            "midnight-base-crypto-1.1.1" = "sha256-vcEV7IsLsZtMH21ciGTwuUV94tc0lz6a3TBq2rifHnA=";
+            "midnight-curves-0.3.1" = "sha256-zn4WN8z9q2Zxw4yOKm3ulI327CZV6UAJrhNNVIlHzWo=";
           };
         };
         bagel-wasm = (import ./bagel.nix) {
