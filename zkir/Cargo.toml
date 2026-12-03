@@ -32,9 +32,9 @@ proptest = [
 ]
 
 [dependencies]
-base-crypto = { version = "=1.1.1", package = "midnight-base-crypto", git = "https://github.com/betsudo/midnight-ledger", rev = "1791bde2615462be3674a6f0e66d2346355a777e" }
-serialize = { version = "=1.2.1", package = "midnight-serialize", git = "https://github.com/betsudo/midnight-ledger", rev = "1791bde2615462be3674a6f0e66d2346355a777e" }
-transient-crypto = { version = "=3.1.0", package = "midnight-transient-crypto", git = "https://github.com/betsudo/midnight-ledger", rev = "1791bde2615462be3674a6f0e66d2346355a777e", features = [
+base-crypto = { version = "=1.1.1", package = "midnight-base-crypto", git = "https://github.com/betsudo/midnight-ledger", rev = "6c76d1a9bfacad7aafbdace2a0d5e24f0786a11d" }
+serialize = { version = "=1.2.1", package = "midnight-serialize", git = "https://github.com/betsudo/midnight-ledger", rev = "6c76d1a9bfacad7aafbdace2a0d5e24f0786a11d" }
+transient-crypto = { version = "=3.1.0", package = "midnight-transient-crypto", git = "https://github.com/betsudo/midnight-ledger", rev = "6c76d1a9bfacad7aafbdace2a0d5e24f0786a11d", features = [
   "cli",
 ] }
 
