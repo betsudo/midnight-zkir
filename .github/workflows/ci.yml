@@ -155,34 +155,59 @@ jobs:
       - name: Build test artifacts
         run: nix build .#test-artifacts
 
-  # Build once per OS, then run the tests across parallel shards; see
-  # test.yml and .github/scripts/nextest-shard.sh.
-  tests:
-    strategy:
-      matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+  # Keep each OS independent so that a cancelled runner does not invalidate
+  # proofs tested on another OS. test.yml builds once and runs parallel shards.
+  tests-linux:
+    name: tests (ubuntu-latest)
     permissions:
       contents: read
     uses: ./.github/workflows/test.yml
     with:
-      os: ${{ matrix.os }}
+      os: ubuntu-latest
 
-  # Reports the per-OS check names ("build-and-test (<os>)") that existed
-  # before the tests were sharded, so branch protection keeps working. Each
-  # one reflects the result of all OSes, as `needs` can't select one matrix
-  # leg; the individual shard jobs show which OS failed.
-  build-and-test:
+  tests-linux-arm:
+    name: tests (ubuntu-24.04-arm)
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test.yml
+    with:
+      os: ubuntu-24.04-arm
+
+  tests-macos:
+    name: tests (macos-latest)
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test.yml
+    with:
+      os: macos-latest
+
+  # Preserve the three existing branch-protection check names.
+  build-and-test-linux:
+    name: build-and-test (ubuntu-latest)
     if: ${{ !cancelled() }}
-    needs: tests
-    strategy:
-      matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    needs: tests-linux
     runs-on: ubuntu-latest
     permissions: {}
-    steps:
+    steps: &check-platform-result
       - name: Check test results
         env:
-          RESULT: ${{ needs.tests.result }}
+          RESULT: ${{ join(needs.*.result) }}
         run: |
           echo "Tests: ${RESULT}"
           [ "$RESULT" = "success" ]
+
+  build-and-test-linux-arm:
+    name: build-and-test (ubuntu-24.04-arm)
+    if: ${{ !cancelled() }}
+    needs: tests-linux-arm
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps: *check-platform-result
+
+  build-and-test-macos:
+    name: build-and-test (macos-latest)
+    if: ${{ !cancelled() }}
+    needs: tests-macos
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps: *check-platform-result
