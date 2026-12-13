@@ -19,7 +19,7 @@ mod proof_tests {
     use super::common::{TestParams, TestResolver};
     use group::{Group, ff::Field};
     use midnight_curves::{Fr as JubjubFr, JubjubSubgroup, curve25519, k256, p256};
-    use midnight_proofs::config::ProverContext;
+    use midnight_proofs::config::{CancelToken, ProverContext, ProverPhase, ProverProfiler};
     use midnight_zkir::{
         Identifier, IrSource, Preprocessed, ir_instructions::encode::encode_offcircuit,
         ir_types::IrValue,
@@ -31,6 +31,10 @@ mod proof_tests {
     use serialize::{Deserializable, Serializable};
     use std::borrow::Cow;
     use std::collections::HashMap;
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    };
     use transient_crypto::curve::EmbeddedGroupAffine;
     use transient_crypto::hash::transient_hash;
     use transient_crypto::proofs::Proof;
@@ -97,7 +101,6 @@ mod proof_tests {
         let ir = IrSource::load(ir_raw.as_bytes()).unwrap();
 
         let (pk, vk) = ir.keygen(&TestParams).await.unwrap();
-        let generated_pk = pk.clone();
         let mut pk_data = Vec::new();
         let mut vk_data = Vec::new();
         Serializable::serialize(&pk, &mut pk_data).unwrap();
@@ -110,6 +113,32 @@ mod proof_tests {
         vk.init().unwrap();
         dbg!(pk_fmt == format!("{:#?}", pk));
         dbg!(vk_fmt == format!("{:#?}", vk));
+        let context = ProverContext::default();
+        let token = CancelToken::new();
+        token.cancel();
+        assert!(
+            ir.keygen_for_artifact(&TestParams, &context.clone().with_cancel(token), true)
+                .await
+                .is_err()
+        );
+        let (deferred, deferred_vk) = ir
+            .keygen_for_artifact(&TestParams, &context, true)
+            .await
+            .unwrap();
+        let (eager, eager_vk) = ir
+            .keygen_for_artifact(&TestParams, &context, false)
+            .await
+            .unwrap();
+        assert_eq!(deferred_vk, vk);
+        assert_eq!(eager_vk, vk);
+        let mut deferred_bytes = Vec::new();
+        serialize::tagged_serialize(&deferred, &mut deferred_bytes).unwrap();
+        let mut normal_bytes = Vec::new();
+        serialize::tagged_serialize(&eager, &mut normal_bytes).unwrap();
+        // Derived cosets are not part of the portable encoding.
+        assert_eq!(deferred_bytes, normal_bytes);
+        let round_tripped =
+            serialize::tagged_deserialize::<ProverKey>(deferred_bytes.as_slice()).unwrap();
         let preimage = ProofPreimage {
             binding_input: 42.into(),
             communications_commitment: None,
@@ -137,21 +166,35 @@ mod proof_tests {
             vk.verify(&PARAMS_VERIFIER, &proof, [43.into()].into_iter())
                 .is_err()
         );
-        // Both freshly generated and legacy-initialized keys must remain
-        // usable through the context API's default heap policy.
-        for key in [generated_pk, pk] {
+        for (key, expects_fixed_coset_build) in [
+            (eager, Some(false)),
+            (deferred, Some(true)),
+            (pk, None),
+            (round_tripped, None),
+        ] {
+            let built_fixed_cosets = Arc::new(AtomicBool::new(false));
+            let observed = Arc::clone(&built_fixed_cosets);
+            let context =
+                ProverContext::default().with_profiler(ProverProfiler::new(move |phase| {
+                    if phase == ProverPhase::Begin("quotient.fixed_cosets") {
+                        observed.store(true, Ordering::Relaxed);
+                    }
+                }));
             let (proof, _, _) = ir
                 .prove_with_context(
                     ChaCha20Rng::from_seed([43; 32]),
                     &TestParams,
                     key,
                     &preimage,
-                    &ProverContext::default(),
+                    &context,
                 )
                 .await
                 .unwrap();
             vk.verify(&PARAMS_VERIFIER, &proof, [42.into()].into_iter())
                 .unwrap();
+            if let Some(expected) = expects_fixed_coset_build {
+                assert_eq!(built_fixed_cosets.load(Ordering::Relaxed), expected);
+            }
         }
     }
 

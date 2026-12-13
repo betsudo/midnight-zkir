@@ -54,8 +54,15 @@
         ];
         pkgs = import nixpkgs {inherit system overlays;};
         pkgsStatic = pkgs.pkgsStatic;
+        cargoLock = {
+          lockFile = ./Cargo.lock;
+          outputHashes = {
+            "midnight-base-crypto-1.1.1" = "sha256-He8eo3YW51+N8X88EWSSiRh/Ug466mLsVtfgV9H+kqk=";
+            "midnight-curves-0.3.1" = "sha256-zn4WN8z9q2Zxw4yOKm3ulI327CZV6UAJrhNNVIlHzWo=";
+          };
+        };
         bagel-wasm = (import ./bagel.nix) {
-          inherit system nixpkgs overlays;
+          inherit system nixpkgs overlays cargoLock;
           stdenv = pkgs.clangStdenv;
           inherit (self.packages.${system}) rust-build-toolchain;
         };
@@ -82,8 +89,7 @@
             inherit pname;
             version = (builtins.fromTOML (builtins.readFile ./${pname}/Cargo.toml)).package.version;
             src = rustWorkspaceSrc;
-            cargoLock.lockFile = ./Cargo.lock;
-            cargoLock.allowBuiltinFetchGit = true;
+            inherit cargoLock;
 
             MIDNIGHT_PP = "${self.packages.${system}.public-params}";
 
