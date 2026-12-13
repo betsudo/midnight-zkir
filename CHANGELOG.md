@@ -4,6 +4,7 @@
 
 ### Added
 
+- Generate portable V3 prover keys with deferred fixed and permutation cosets.
 - Add an opt-in V3 proving context for request-local cancellation and native
   mapped-key/coset policy, while retaining the existing heap proving path.
 

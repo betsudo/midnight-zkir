@@ -11,7 +11,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-{ system, rust-build-toolchain, nixpkgs, stdenv, overlays ? [] }:
+{ system, rust-build-toolchain, nixpkgs, stdenv, cargoLock, overlays ? [] }:
 
 {
   name,
@@ -45,9 +45,7 @@ let
     cargoInstallHook = pkgs.hello;
   })).buildRustPackage ({
       pname = name;
-      inherit version src;
-      cargoLock.lockFile = "${src}/Cargo.lock";
-      cargoLock.allowBuiltinFetchGit = true;
+      inherit version src cargoLock;
       buildType = if debug then "debug" else "wasm";
       cargoBuildFlags = "--package ${crate-name}" + (if features != []
           then " --features ${(builtins.concatStringsSep "," features)}"
